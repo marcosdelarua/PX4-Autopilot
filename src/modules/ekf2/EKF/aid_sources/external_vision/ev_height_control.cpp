@@ -116,8 +116,11 @@ void Ekf::controlEvHeightFusion(const imuSample &imu_sample, const extVisionSamp
 
 					if (_height_sensor_ref == HeightSensor::EV) {
 						_information_events.flags.reset_hgt_to_ev = true;
-						resetAltitudeTo(-measurement, measurement_var);
+						// mini-sims fix (not upstream): the bias holds the origin altitude, so an origin set
+						// without GNSS does not move the local height (upstream reset it by the origin altitude).
+						resetAltitudeTo(getEkfGlobalOriginAltitude() - measurement, measurement_var);
 						bias_est.reset();
+						bias_est.setBias(getEkfGlobalOriginAltitude());
 
 					} else {
 						bias_est.setBias(_gpos.altitude() + measurement);
@@ -145,7 +148,7 @@ void Ekf::controlEvHeightFusion(const imuSample &imu_sample, const extVisionSamp
 				// All height sources are failing
 				ECL_WARN("%s fusion reset required, all height sources failing", AID_SRC_NAME);
 				_information_events.flags.reset_hgt_to_ev = true;
-				resetAltitudeTo(-measurement - bias_est.getBias(), measurement_var);
+				resetAltitudeTo(bias_est.getBias() - measurement, measurement_var);
 				bias_est.setBias(_gpos.altitude() + measurement);
 
 				aid_src.time_last_fuse = _time_delayed_us;
@@ -169,10 +172,11 @@ void Ekf::controlEvHeightFusion(const imuSample &imu_sample, const extVisionSamp
 			if (_params.ekf2_hgt_ref == static_cast<int32_t>(HeightSensor::EV)) {
 				ECL_INFO("starting %s fusion, resetting state", AID_SRC_NAME);
 				_information_events.flags.reset_hgt_to_ev = true;
-				resetAltitudeTo(-measurement, measurement_var);
+				resetAltitudeTo(getEkfGlobalOriginAltitude() - measurement, measurement_var);
 
 				_height_sensor_ref = HeightSensor::EV;
 				bias_est.reset();
+				bias_est.setBias(getEkfGlobalOriginAltitude());
 
 			} else {
 				ECL_INFO("starting %s fusion", AID_SRC_NAME);
