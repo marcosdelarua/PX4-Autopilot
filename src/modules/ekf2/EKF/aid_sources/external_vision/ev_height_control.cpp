@@ -116,8 +116,8 @@ void Ekf::controlEvHeightFusion(const imuSample &imu_sample, const extVisionSamp
 
 					if (_height_sensor_ref == HeightSensor::EV) {
 						_information_events.flags.reset_hgt_to_ev = true;
-						// mini-sims fix (not upstream): the bias holds the origin altitude, so an origin set
-						// without GNSS does not move the local height (upstream reset it by the origin altitude).
+						// the measurement is a height relative to the local origin while the state is an altitude:
+						// the bias holds the origin altitude, so that the reset does not shift the local position
 						resetAltitudeTo(getEkfGlobalOriginAltitude() - measurement, measurement_var);
 						bias_est.reset();
 						bias_est.setBias(getEkfGlobalOriginAltitude());
